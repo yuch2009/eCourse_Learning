@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+
+{% block title %}首页 - eCourse Learning{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row">
+        <div class="col-lg-12 text-center mb-5">
+            <h1 class="display-4">欢迎来到 eCourse Learning</h1>
+            <p class="lead">专业的初高中在线课程学习平台</p>
+            {% if not user.is_authenticated %}
+            <div class="mt-4">
+                <a href="{% url 'accounts:register' %}" class="btn btn-primary btn-lg me-2">立即注册</a>
+                <a href="{% url 'accounts:login' %}" class="btn btn-outline-primary btn-lg">登录</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="row mt-5">
+        <div class="col-md-4 mb-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <i class="bi bi-play-circle display-1 text-primary"></i>
+                    <h3 class="card-title mt-3">视频课程</h3>
+                    <p class="card-text">丰富的视频课程内容，支持在线学习</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <i class="bi bi-pencil-square display-1 text-success"></i>
+                    <h3 class="card-title mt-3">练习测试</h3>
+                    <p class="card-text">多种题型练习，巩固学习成果</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <i class="bi bi-graph-up display-1 text-info"></i>
+                    <h3 class="card-title mt-3">学习跟踪</h3>
+                    <p class="card-text">实时跟踪学习进度，掌握学习情况</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if user.is_authenticated %}
+    <div class="row mt-5">
+        <div class="col-12">
+            <h2>欢迎回来，{{ user.username }}！</h2>
+            <p>开始您的学习之旅吧！</p>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+

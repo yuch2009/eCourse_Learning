@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}教师审核 - eCourse Learning{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row">
+        <div class="col-12">
+            <h2 class="mb-4"><i class="bi bi-shield-check"></i> 教师审核管理</h2>
+            
+            <!-- 待审核教师 -->
+            <div class="card mb-4">
+                <div class="card-header bg-warning text-dark">
+                    <h4 class="mb-0"><i class="bi bi-clock-history"></i> 待审核教师 ({{ pending_teachers.count }})</h4>
+                </div>
+                <div class="card-body">
+                    {% if pending_teachers %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>用户名</th>
+                                    <th>邮箱</th>
+                                    <th>手机号</th>
+                                    <th>注册时间</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for teacher in pending_teachers %}
+                                <tr>
+                                    <td>{{ teacher.username }}</td>
+                                    <td>{{ teacher.email }}</td>
+                                    <td>{{ teacher.phone|default:"未填写" }}</td>
+                                    <td>{{ teacher.created_at|date:"Y-m-d H:i" }}</td>
+                                    <td>
+                                        <form method="post" action="{% url 'accounts:approve_teacher' teacher.id %}" style="display: inline;">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-success btn-sm" onclick="return confirm('确认审核通过该教师？')">
+                                                <i class="bi bi-check-circle"></i> 通过
+                                            </button>
+                                        </form>
+                                        <form method="post" action="{% url 'accounts:reject_teacher' teacher.id %}" style="display: inline;">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('确认拒绝该教师申请？此操作将删除该账户。')">
+                                                <i class="bi bi-x-circle"></i> 拒绝
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="text-muted mb-0">暂无待审核的教师</p>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- 已审核教师 -->
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0"><i class="bi bi-check-circle"></i> 已审核通过教师 ({{ approved_teachers.count }})</h4>
+                </div>
+                <div class="card-body">
+                    {% if approved_teachers %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>用户名</th>
+                                    <th>邮箱</th>
+                                    <th>手机号</th>
+                                    <th>注册时间</th>
+                                    <th>审核状态</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for teacher in approved_teachers %}
+                                <tr>
+                                    <td>{{ teacher.username }}</td>
+                                    <td>{{ teacher.email }}</td>
+                                    <td>{{ teacher.phone|default:"未填写" }}</td>
+                                    <td>{{ teacher.created_at|date:"Y-m-d H:i" }}</td>
+                                    <td>
+                                        <span class="badge bg-success">已审核</span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="text-muted mb-0">暂无已审核的教师</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

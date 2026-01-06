@@ -1,0 +1,197 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ lesson.title }} - {{ course.title }}{% endblock %}
+
+{% block extra_css %}
+<link href="https://vjs.zencdn.net/8.5.2/video-js.css" rel="stylesheet">
+<style>
+    .video-container {
+        background: #000;
+        border-radius: 8px;
+        overflow: hidden;
+        position: relative;
+        width: 100%;
+        padding-bottom: 56.25%; /* 16:9 宽高比 */
+        height: 0;
+    }
+    
+    .video-container video,
+    .video-container .video-js {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100% !important;
+        height: 100% !important;
+    }
+    
+    .video-container .embed-responsive {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+    }
+    
+    .video-container .embed-responsive-item {
+        width: 100%;
+        height: 100%;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row">
+        <div class="col-md-9">
+            <nav aria-label="breadcrumb" class="mb-3">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'courses:list' %}">课程</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'courses:detail' slug=course.slug %}">{{ course.title }}</a></li>
+                    <li class="breadcrumb-item active">{{ lesson.title }}</li>
+                </ol>
+            </nav>
+
+            <h2>{{ lesson.title }}</h2>
+            
+            <!-- 视频播放器 -->
+            <div class="video-container mb-4">
+                {% if lesson.video %}
+                <video
+                    id="lesson-video"
+                    class="video-js vjs-default-skin vjs-big-play-centered"
+                    controls
+                    preload="auto"
+                    data-setup='{"fluid": true, "responsive": true, "aspectRatio": "16:9"}'>
+                    <source src="{{ lesson.video.url }}" type="video/mp4">
+                    <p class="vjs-no-js">
+                        您的浏览器不支持 HTML5 视频播放，请
+                        <a href="{{ lesson.video.url }}" target="_blank">点击下载</a>观看。
+                    </p>
+                </video>
+                {% elif lesson.video_url %}
+                <div class="embed-responsive embed-responsive-16by9">
+                    <iframe class="embed-responsive-item" src="{{ lesson.video_url }}" allowfullscreen></iframe>
+                </div>
+                {% else %}
+                <div class="p-5 text-center text-white" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center;">
+                    <i class="bi bi-exclamation-triangle" style="font-size: 3rem;"></i>
+                    <p class="mt-3">暂无视频内容</p>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- 课时描述 -->
+            {% if lesson.description %}
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h5>课时描述</h5>
+                    <p>{{ lesson.description|linebreaks }}</p>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- 导航按钮 -->
+            <div class="d-flex justify-content-between mb-4">
+                {% if prev_lesson %}
+                <a href="{% url 'courses:lesson_detail' slug=course.slug lesson_id=prev_lesson.id %}" class="btn btn-outline-primary">
+                    <i class="bi bi-arrow-left"></i> 上一课时
+                </a>
+                {% else %}
+                <span></span>
+                {% endif %}
+                
+                {% if next_lesson %}
+                <a href="{% url 'courses:lesson_detail' slug=course.slug lesson_id=next_lesson.id %}" class="btn btn-primary">
+                    下一课时 <i class="bi bi-arrow-right"></i>
+                </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- 侧边栏：课程目录 -->
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">课程目录</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="list-group list-group-flush">
+                        {% for chapter in chapters %}
+                        <div class="list-group-item">
+                            <strong>{{ chapter.title }}</strong>
+                            <ul class="list-unstyled mt-2">
+                                {% for ch_lesson in chapter.lessons.all %}
+                                <li class="ps-3">
+                                    <a href="{% url 'courses:lesson_detail' slug=course.slug lesson_id=ch_lesson.id %}" 
+                                       class="text-decoration-none {% if ch_lesson.id == lesson.id %}text-primary fw-bold{% endif %}">
+                                        <i class="bi bi-play-circle"></i> {{ ch_lesson.title }}
+                                    </a>
+                                </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://vjs.zencdn.net/8.5.2/video.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const video = document.getElementById('lesson-video');
+    if (video) {
+        const player = videojs('lesson-video', {
+            fluid: true,
+            responsive: true,
+            aspectRatio: '16:9',
+            playbackRates: [0.5, 1, 1.25, 1.5, 2],
+            controls: true,
+            preload: 'auto'
+        });
+        
+        // 确保播放器填充容器
+        player.ready(function() {
+            this.width('100%');
+            this.height('100%');
+        });
+        
+        // 保存播放进度
+        let progressInterval;
+        player.on('play', function() {
+            progressInterval = setInterval(function() {
+                const currentTime = player.currentTime();
+                const duration = player.duration();
+                if (duration > 0) {
+                    // 发送进度到服务器
+                    fetch('{% url "learning:save_progress" %}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': '{{ csrf_token }}'
+                        },
+                        body: JSON.stringify({
+                            lesson_id: {{ lesson.id }},
+                            watched_duration: Math.floor(currentTime),
+                            total_duration: Math.floor(duration)
+                        })
+                    });
+                }
+            }, 5000); // 每5秒保存一次
+        });
+        
+        player.on('pause', function() {
+            if (progressInterval) {
+                clearInterval(progressInterval);
+            }
+        });
+    }
+});
+</script>
+{% endblock %}
+

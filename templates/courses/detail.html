@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ course.title }} - eCourse Learning{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row">
+        <div class="col-md-8">
+            <h1>{{ course.title }}</h1>
+            <p class="text-muted">
+                <i class="bi bi-person"></i> 教师：{{ course.instructor.username }}
+                {% if course.category %}
+                | <i class="bi bi-tag"></i> {{ course.category.name }}
+                {% endif %}
+            </p>
+            
+            {% if course.cover_image %}
+            <img src="{{ course.cover_image.url }}" class="img-fluid rounded mb-4" alt="{{ course.title }}">
+            {% endif %}
+            
+            <div class="mb-4">
+                <h3>课程简介</h3>
+                <p>{{ course.description|linebreaks }}</p>
+            </div>
+
+            <div class="mb-4">
+                <h3>课程目录</h3>
+                {% for chapter in chapters %}
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <h5 class="mb-0">{{ chapter.title }}</h5>
+                        {% if chapter.description %}
+                        <small class="text-muted">{{ chapter.description }}</small>
+                        {% endif %}
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-group list-group-flush">
+                            {% for lesson in chapter.lessons.all %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <div>
+                                    <i class="bi bi-play-circle"></i>
+                                    <a href="{% url 'courses:lesson_detail' slug=course.slug lesson_id=lesson.id %}">
+                                        {{ lesson.title }}
+                                    </a>
+                                    {% if lesson.duration %}
+                                    <small class="text-muted">({{ lesson.duration }}分钟)</small>
+                                    {% endif %}
+                                </div>
+                                {% if lesson.is_free %}
+                                <span class="badge bg-success">免费</span>
+                                {% endif %}
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+                {% empty %}
+                <p class="text-muted">暂无章节</p>
+                {% endfor %}
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">课程信息</h5>
+                    <ul class="list-unstyled">
+                        <li><strong>课时数：</strong>{{ course.get_total_lessons }}</li>
+                        <li><strong>总时长：</strong>{{ course.get_total_duration }} 分钟</li>
+                        <li><strong>状态：</strong>
+                            {% if course.is_free %}
+                            <span class="badge bg-success">免费</span>
+                            {% else %}
+                            <span class="badge bg-warning">付费</span>
+                            {% endif %}
+                        </li>
+                    </ul>
+                    
+                    {% if user.is_authenticated %}
+                        {% if is_enrolled %}
+                        <a href="{% url 'learning:course_progress' course_slug=course.slug %}" class="btn btn-primary w-100 mb-2">
+                            <i class="bi bi-play-circle"></i> 继续学习
+                        </a>
+                        {% else %}
+                        <form method="post" action="{% url 'courses:enroll' slug=course.slug %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-success w-100 mb-2">
+                                <i class="bi bi-plus-circle"></i> 报名课程
+                            </button>
+                        </form>
+                        {% endif %}
+                        
+                        {% if course.instructor == user or user.is_admin_user %}
+                        <a href="{% url 'courses:edit' slug=course.slug %}" class="btn btn-outline-secondary w-100 mb-2">
+                            <i class="bi bi-pencil"></i> 编辑课程
+                        </a>
+                        <a href="{% url 'courses:chapter_create' slug=course.slug %}" class="btn btn-outline-primary w-100">
+                            <i class="bi bi-plus"></i> 添加章节
+                        </a>
+                        {% endif %}
+                    {% else %}
+                    <a href="{% url 'accounts:login' %}" class="btn btn-primary w-100">登录后报名</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

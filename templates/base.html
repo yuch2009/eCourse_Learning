@@ -41,12 +41,12 @@
                     <li class="nav-item">
                         <a class="nav-link" href="{% url 'home' %}">首页</a>
                     </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'courses:list' %}">课程</a>
+                    </li>
                     {% if user.is_authenticated %}
                     <li class="nav-item">
-                        <a class="nav-link" href="#">我的课程</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="#">学习中心</a>
+                        <a class="nav-link" href="{% url 'learning:dashboard' %}">学习中心</a>
                     </li>
                     {% if user.is_admin_user %}
                     <li class="nav-item">

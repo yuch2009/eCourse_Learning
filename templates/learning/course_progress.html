@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% load learning_tags %}
+
+{% block title %}{{ course.title }} - 学习进度{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'learning:dashboard' %}">学习中心</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'courses:detail' slug=course.slug %}">{{ course.title }}</a></li>
+            <li class="breadcrumb-item active">学习进度</li>
+        </ol>
+    </nav>
+
+    <h2>{{ course.title }} - 学习进度</h2>
+
+    <div class="row mt-4">
+        <div class="col-md-12">
+            {% for chapter in chapters %}
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h5 class="mb-0">{{ chapter.title }}</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-group list-group-flush">
+                        {% for lesson in chapter.lessons.all %}
+                        <li class="list-group-item">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div class="flex-grow-1">
+                                    <a href="{% url 'courses:lesson_detail' slug=course.slug lesson_id=lesson.id %}" class="text-decoration-none">
+                                        <i class="bi bi-play-circle"></i> {{ lesson.title }}
+                                    </a>
+                                    {% if lesson.duration %}
+                                    <small class="text-muted">({{ lesson.duration }}分钟)</small>
+                                    {% endif %}
+                                </div>
+                                <div class="ms-3">
+                                    {% with progress=lesson_progress|get_item:lesson.id %}
+                                    {% if progress %}
+                                        {% if progress.is_completed %}
+                                        <span class="badge bg-success">已完成</span>
+                                        {% else %}
+                                        <span class="badge bg-info">进度: {{ progress.progress_percentage }}%</span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="badge bg-secondary">未开始</span>
+                                    {% endif %}
+                                    {% endwith %}
+                                </div>
+                            </div>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
